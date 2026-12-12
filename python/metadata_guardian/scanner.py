@@ -304,8 +304,12 @@ class ContentFilesScanner(BaseModel):
         logger.debug(
             f"[blue]Launch the metadata scanning the content of the files {directory_path} with extension{file_names_extension}"
         )
+
+        def raise_walk_error(error: OSError) -> None:
+            raise error
+
         report = MetadataGuardianReport()
-        for root, dirs, files in os.walk(directory_path):
+        for root, dirs, files in os.walk(directory_path, onerror=raise_walk_error):
             for name in files:
                 path = f"{root}/{name}"
                 if name.endswith(f".{file_names_extension}"):
