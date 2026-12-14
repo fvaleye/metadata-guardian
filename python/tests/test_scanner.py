@@ -2,6 +2,8 @@ import asyncio
 import os
 from unittest.mock import patch
 
+import pytest
+
 from metadata_guardian.data_rules import AvailableCategory, DataRules
 from metadata_guardian.report import MetadataGuardianReport, ReportResults
 from metadata_guardian.scanner import ColumnScanner, ContentFilesScanner
@@ -137,3 +139,15 @@ def test_local_directory_scan():
     )
 
     assert "resources/inclusion_violation.txt" in str(report)
+
+
+@pytest.mark.parametrize(
+    ("local_file", "error"),
+    [("missing", FileNotFoundError), ("inclusion_violation.txt", NotADirectoryError)],
+    indirect=["local_file"],
+)
+def test_directory_scan_rejects_invalid_paths(local_file, error):
+    rules = DataRules.from_available_category(category=AvailableCategory.INCLUSION)
+
+    with pytest.raises(error):
+        ContentFilesScanner(data_rules=rules).scan_directory(local_file, "txt")
